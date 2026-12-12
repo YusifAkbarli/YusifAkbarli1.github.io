@@ -19,12 +19,13 @@ Personal portfolio website created for **SITE 1101: Principles of Information Sy
      - **Project 2:** Hour of Code — *Bug Arena* outreach at Secondary School No. 37 in Kalbajar district
      - **Project 3:** Robotics — LEGO Mindstorms EV3 Line-Following Robot (MakeCode)
 4. **Play My CV (`play-cv.html`)**
-   - Interactive **2048 Drop** game featuring smooth tile falling physics, merge pop/scale animations, desktop keyboard + mobile touch controls, and 5 unlockable CV milestones (`500` to `3,000` points).
+   - Interactive **2048 Drop** game featuring smooth tile falling physics, merge pop/scale animations, desktop keyboard + mobile touch controls, a plain white background with cursor/touch-reactive hobby symbols, and 5 unlockable CV milestones (`500` to `3,000` points).
 
 ## Project Structure
 
 ```text
 YusifAkbarli1.github.io/
+├── .nojekyll
 ├── index.html
 ├── about.html
 ├── projects.html
@@ -36,6 +37,7 @@ YusifAkbarli1.github.io/
     │   └── game.css
     ├── js/
     │   ├── main.js
+    │   ├── cursor-bg.js
     │   └── game.js
     └── images/
         └── profile.jpg
@@ -43,4 +45,4 @@ YusifAkbarli1.github.io/
 
 ## AI Development Documentation
 
-In accordance with the SITE 1101 project requirements, AI assistance was used during development to structure the modular layout, implement the responsive styling and repeating SVG background pattern, and build the 2048 Drop game mechanics. The complete AI conversation history is exported separately in Markdown (`.md`) format for submission.
+In accordance with the SITE 1101 project requirements, AI assistance was used during development to structure the modular layout, implement the responsive styling and interactive cursor-reveal canvas background, and build the 2048 Drop game mechanics. The complete AI conversation history is exported separately in Markdown (`.md`) format for submission.
