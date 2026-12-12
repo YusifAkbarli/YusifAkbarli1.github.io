@@ -1,0 +1,543 @@
+/* ==========================================================================
+   Play My CV - 2048 Drop Gamified Resume Styles
+   Includes smooth falling slide animation, merge pop/scale animation,
+   and responsive touch + keyboard controls.
+   ========================================================================== */
+
+.game-layout {
+  display: grid;
+  grid-template-columns: 430px 1fr;
+  gap: 1.75rem;
+  align-items: start;
+}
+
+.game-panel {
+  background: rgba(255, 255, 255, 0.97);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 1.25rem;
+  box-shadow: var(--shadow-md);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Telemetry / Racing HUD Header */
+.hud-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.6rem;
+  margin-bottom: 0.85rem;
+}
+
+.hud-box {
+  background: #0f172a;
+  color: #ffffff;
+  border-radius: 10px;
+  padding: 0.55rem 0.7rem;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.hud-box::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--accent-primary);
+}
+
+.hud-box.best::before {
+  background: var(--accent-gold);
+}
+
+.hud-box.next::before {
+  background: var(--accent-sport);
+}
+
+.hud-label {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #94a3b8;
+}
+
+.hud-value {
+  display: block;
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1.25;
+  margin-top: 0.1rem;
+}
+
+.next-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 38px;
+  height: 26px;
+  padding: 0 0.45rem;
+  border-radius: 6px;
+  font-size: 0.92rem;
+  font-weight: 800;
+  margin-top: 0.12rem;
+}
+
+/* Milestone Progress Strip */
+.progress-wrap {
+  margin-bottom: 0.9rem;
+}
+
+.progress-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  margin-bottom: 0.3rem;
+}
+
+.progress-track {
+  width: 100%;
+  height: 8px;
+  background: var(--bg-surface-alt);
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+}
+
+.progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--accent-primary), var(--accent-sport));
+  border-radius: 999px;
+  transition: width 0.35s ease;
+}
+
+/* Drop Launcher Rail (5 Columns) */
+.launcher-rail {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  background: var(--bg-surface-alt);
+  border: 1px dashed #cbd5e1;
+  border-radius: 12px;
+  padding: 6px;
+  margin-bottom: 8px;
+  height: 68px;
+  position: relative;
+}
+
+.launcher-slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+  position: relative;
+}
+
+.launcher-slot:hover {
+  background: rgba(29, 78, 216, 0.08);
+}
+
+.launcher-slot.active-lane::after {
+  content: "▼";
+  position: absolute;
+  bottom: -6px;
+  font-size: 0.65rem;
+  color: var(--accent-primary);
+}
+
+.active-piece {
+  width: 100%;
+  height: 100%;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 1.25rem;
+  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.16);
+  transition: transform 0.14s ease;
+}
+
+/* 5x6 Drop Board */
+.board-stage {
+  position: relative;
+  background: #1e293b;
+  border-radius: 14px;
+  padding: 8px;
+  touch-action: manipulation;
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+.board-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  grid-template-rows: repeat(6, 1fr);
+  gap: 8px;
+  aspect-ratio: 5 / 6;
+  position: relative;
+}
+
+.grid-cell {
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 9px;
+  cursor: pointer;
+  position: relative;
+  transition: background 0.15s ease;
+}
+
+.grid-cell.lane-highlight {
+  background: rgba(59, 130, 246, 0.14);
+}
+
+.grid-cell.ghost-target {
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* Tile Layer Positioned Over Grid Cells */
+.tile-layer {
+  position: absolute;
+  inset: 8px;
+  pointer-events: none;
+}
+
+.game-tile {
+  position: absolute;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 1.25rem;
+  letter-spacing: -0.02em;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.22);
+  will-change: transform;
+}
+
+/* Smooth Falling & Sliding Transition */
+.game-tile.falling {
+  transition: transform var(--fall-duration, 220ms) cubic-bezier(0.22, 0.88, 0.36, 1);
+  z-index: 5;
+}
+
+.game-tile.settling {
+  transition: transform 180ms cubic-bezier(0.22, 0.88, 0.36, 1);
+  z-index: 4;
+}
+
+/* Merge Pop / Scale Animation */
+@keyframes mergePop {
+  0% {
+    transform: translate(var(--tx), var(--ty)) scale(1);
+  }
+  42% {
+    transform: translate(var(--tx), var(--ty)) scale(1.22);
+    box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.35), 0 8px 20px rgba(0, 0, 0, 0.3);
+  }
+  75% {
+    transform: translate(var(--tx), var(--ty)) scale(0.95);
+  }
+  100% {
+    transform: translate(var(--tx), var(--ty)) scale(1);
+  }
+}
+
+.game-tile.merged {
+  animation: mergePop 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 6;
+}
+
+/* Floating Score / Combo Popup */
+@keyframes floatScore {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(0.9);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -34px) scale(1.1);
+  }
+}
+
+.score-popup {
+  position: absolute;
+  pointer-events: none;
+  font-weight: 800;
+  font-size: 0.95rem;
+  color: #fde047;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+  z-index: 12;
+  animation: floatScore 700ms ease-out forwards;
+}
+
+/* Tile Color Tiers */
+.tile-2    { background: #e2e8f0; color: #0f172a; }
+.tile-4    { background: #cbd5e1; color: #0f172a; }
+.tile-8    { background: #93c5fd; color: #0f172a; }
+.tile-16   { background: #3b82f6; color: #ffffff; }
+.tile-32   { background: #1d4ed8; color: #ffffff; }
+.tile-64   { background: #0d9488; color: #ffffff; }
+.tile-128  { background: #059669; color: #ffffff; }
+.tile-256  { background: #d97706; color: #ffffff; }
+.tile-512  { background: #ea580c; color: #ffffff; }
+.tile-1024 { background: #dc2626; color: #ffffff; }
+.tile-2048 { background: #7c3aed; color: #ffffff; box-shadow: 0 0 14px rgba(124, 58, 237, 0.55); }
+.tile-high { background: #0f172a; color: #fde047; border: 2px solid #fde047; }
+
+/* Game Over Overlay */
+.game-overlay {
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.88);
+  color: #ffffff;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 1.5rem;
+  z-index: 20;
+}
+
+.game-overlay.visible {
+  display: flex;
+}
+
+.game-overlay h3 {
+  font-size: 1.5rem;
+  font-weight: 800;
+  margin-bottom: 0.35rem;
+}
+
+.game-overlay p {
+  color: #cbd5e1;
+  font-size: 0.92rem;
+  margin-bottom: 1.1rem;
+}
+
+/* Touch & Keyboard Control Bar */
+.controls-bar {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr 1fr;
+  gap: 0.55rem;
+  margin-top: 0.85rem;
+}
+
+.ctrl-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.72rem 0.6rem;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface-alt);
+  color: var(--text-primary);
+  font-weight: 700;
+  font-size: 0.92rem;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.1s ease, background 0.15s ease;
+}
+
+.ctrl-btn:active {
+  transform: scale(0.96);
+}
+
+.ctrl-btn.drop-action {
+  background: var(--accent-primary);
+  color: #ffffff;
+  border-color: var(--accent-primary);
+}
+
+.ctrl-btn.drop-action:hover {
+  background: var(--accent-primary-hover);
+}
+
+.game-utility-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border-color);
+}
+
+.utility-btn {
+  padding: 0.42rem 0.75rem;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background: #ffffff;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.utility-btn:hover {
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+}
+
+.controls-hint {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin-top: 0.55rem;
+  text-align: center;
+}
+
+/* ==========================================================================
+   Unlockable CV Vault (Right Column)
+   ========================================================================== */
+.vault-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.unlock-toast {
+  display: none;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.7rem 1rem;
+  border-radius: 10px;
+  background: #0f172a;
+  color: #ffffff;
+  font-size: 0.88rem;
+  font-weight: 600;
+  margin-bottom: 1rem;
+  border-left: 4px solid #22c55e;
+}
+
+.unlock-toast.show {
+  display: flex;
+}
+
+.milestone-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.milestone-card {
+  background: rgba(255, 255, 255, 0.97);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 1.2rem 1.35rem;
+  box-shadow: var(--shadow-sm);
+  transition: var(--transition);
+}
+
+.milestone-card.locked {
+  background: rgba(241, 245, 249, 0.88);
+  border-style: dashed;
+}
+
+.milestone-card.unlocked {
+  border-color: rgba(5, 150, 105, 0.45);
+  box-shadow: var(--shadow-md);
+}
+
+.milestone-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.milestone-title {
+  font-size: 1.04rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.milestone-badge {
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  background: var(--bg-surface-alt);
+  color: var(--text-secondary);
+}
+
+.milestone-card.unlocked .milestone-badge {
+  background: rgba(5, 150, 105, 0.14);
+  color: var(--accent-emerald);
+}
+
+.milestone-locked-msg {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  margin-top: 0.45rem;
+}
+
+.milestone-body {
+  display: none;
+  margin-top: 0.85rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--border-color);
+  font-size: 0.92rem;
+  color: var(--text-secondary);
+}
+
+.milestone-card.unlocked .milestone-locked-msg {
+  display: none;
+}
+
+.milestone-card.unlocked .milestone-body {
+  display: block;
+}
+
+.milestone-body ul {
+  margin-left: 1.15rem;
+  margin-top: 0.35rem;
+}
+
+.milestone-body li {
+  margin-bottom: 0.28rem;
+}
+
+@media (max-width: 960px) {
+  .game-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .game-panel {
+    max-width: 460px;
+    width: 100%;
+    margin: 0 auto;
+  }
+}
+
+@media (max-width: 420px) {
+  .launcher-rail {
+    height: 58px;
+    gap: 6px;
+  }
+
+  .board-grid {
+    gap: 6px;
+  }
+
+  .game-tile,
+  .active-piece {
+    font-size: 1.05rem;
+  }
+}
